@@ -10,3 +10,6 @@ node_modules/
 
 # Banco local do cliente (criado sozinho)
 *.db
+
+# Saída e PIDs dos serviços ligados pelos scripts
+logs/
