@@ -1,0 +1,2 @@
+# Única biblioteca de fora: Tkinter e sqlite3 já vêm no Python.
+requests==2.34.2
