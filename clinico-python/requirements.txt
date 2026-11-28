@@ -1,0 +1,5 @@
+# Bibliotecas do serviço Clínico. Instalar dentro do venv: pip install -r requirements.txt
+flask==3.1.3            # servidor web mínimo: rotas e middlewares (before_request/after_request)
+psycopg[binary]==3.3.9  # conversa com o PostgreSQL; o SQL é escrito à mão
+pyjwt==2.15.1           # valida o token JWT emitido pelo serviço Java
+python-dotenv==1.2.4    # lê o arquivo .env

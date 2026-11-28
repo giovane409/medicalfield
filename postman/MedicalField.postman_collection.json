@@ -1,0 +1,330 @@
+{
+  "info": {
+    "name": "MedicalField",
+    "description": "Fase 1: Identidade (Java, :8081) e Clínico (Python, :8082). Rode primeiro um dos logins: ele guarda o token na variável {{token}}.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "identidade",
+      "value": "http://177.44.248.43:8081"
+    },
+    {
+      "key": "clinico",
+      "value": "http://177.44.248.43:8082"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "pessoa_id",
+      "value": ""
+    },
+    {
+      "key": "medicamento_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Identidade (Java)",
+      "item": [
+        {
+          "name": "Login CRM",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{identidade}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"registro\": \"CRM-12345\",\n  \"senha\": \"senha123\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Guarda o token na variável {{token}} da coleção; as outras requisições usam ele sozinhas",
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('token', pm.response.json().token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login COREN",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{identidade}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"registro\": \"COREN-9876\",\n  \"senha\": \"senha123\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Guarda o token na variável {{token}} da coleção; as outras requisições usam ele sozinhas",
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('token', pm.response.json().token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login Socorrista",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{identidade}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"registro\": \"SOC-0042\",\n  \"senha\": \"senha123\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Guarda o token na variável {{token}} da coleção; as outras requisições usam ele sozinhas",
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('token', pm.response.json().token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login com senha errada (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{identidade}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"registro\": \"CRM-12345\",\n  \"senha\": \"errada\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Medicamentos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{identidade}}/medicamento"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Guarda o primeiro medicamento para usar no atendimento",
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('medicamento_id', pm.response.json()[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Medicamentos SEM token (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{identidade}}/medicamento",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Profissionais",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{identidade}}/profissional"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Clínico (Python)",
+      "item": [
+        {
+          "name": "Criar pessoa",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clinico}}/pessoa",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Maria Oliveira\",\n  \"cpf\": \"123.456.789-00\",\n  \"data_nascimento\": \"1975-03-21\",\n  \"sexo\": \"F\",\n  \"telefone\": \"51999990000\",\n  \"email\": \"familiar@exemplo.com\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Guarda o id criado para usar nas próximas requisições",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('pessoa_id', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar pessoas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{clinico}}/pessoa"
+          }
+        },
+        {
+          "name": "Criar prontuário",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clinico}}/prontuario",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pessoa_id\": \"{{pessoa_id}}\",\n  \"tipo_sanguineo\": \"A+\",\n  \"alergias\": \"Penicilina\",\n  \"comorbidades\": \"Hipertensão\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar prontuários",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{clinico}}/prontuario"
+          }
+        },
+        {
+          "name": "Prontuário da pessoa",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{clinico}}/prontuario/{{pessoa_id}}"
+          }
+        },
+        {
+          "name": "Criar atendimento",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clinico}}/atendimento",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pessoa_id\": \"{{pessoa_id}}\",\n  \"data_hora\": \"2026-11-28T14:30:00-03:00\",\n  \"local\": \"BR-386, km 350\",\n  \"pa_sistolica\": 130,\n  \"pa_diastolica\": 85,\n  \"freq_cardiaca\": 102,\n  \"freq_respiratoria\": 20,\n  \"temperatura\": 36.9,\n  \"saturacao_o2\": 94,\n  \"glicemia\": 110,\n  \"glasgow_ocular\": 3,\n  \"glasgow_verbal\": 4,\n  \"glasgow_motora\": 6,\n  \"manchester\": \"AMARELO\",\n  \"start\": \"AMARELO\",\n  \"observacoes\": \"Colisão de carro, consciente\",\n  \"medicamentos\": [\n    {\n      \"medicamento_id\": \"{{medicamento_id}}\",\n      \"dose\": \"1 mg\",\n      \"via\": \"intravenosa\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar atendimentos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{clinico}}/atendimento"
+          }
+        },
+        {
+          "name": "Atendimentos da pessoa",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{clinico}}/atendimento/{{pessoa_id}}"
+          }
+        },
+        {
+          "name": "Pessoas SEM token (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{clinico}}/pessoa",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
