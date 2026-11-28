@@ -12,7 +12,7 @@ echo "== 2/4 Compilando o serviço Java (identidade-java)"
 
 echo "== 3/4 Instalando as bibliotecas do serviço Python (clinico-python)"
 (cd clinico-python && [ -d venv ] || python3 -m venv venv)
-(cd clinico-python && venv/bin/pip install -q -r requirements.txt)
+(cd clinico-python && venv/bin/pip install -q --disable-pip-version-check -r requirements.txt)
 
 echo "== 4/4 Instalando as bibliotecas do serviço Node (documentos-node)"
 (cd documentos-node && npm install --silent)
