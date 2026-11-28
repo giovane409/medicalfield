@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>MedicalField - Portal</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <!-- Tela 1: login. Só existe HTML aqui; todo dado vem das APIs, que exigem token. -->
+  <section id="tela-login" class="cartao">
+    <h1>MedicalField</h1>
+    <p>Portal administrativo</p>
+    <form id="form-login">
+      <label>Registro (CRM, COREN ou SOC)
+        <input id="registro" placeholder="CRM-12345" required>
+      </label>
+      <label>Senha
+        <input id="senha" type="password" required>
+      </label>
+      <button type="submit">Entrar</button>
+      <p id="erro-login" class="erro"></p>
+    </form>
+  </section>
+
+  <!-- Tela 2: portal, aparece depois do login -->
+  <section id="tela-portal" hidden>
+    <header>
+      <strong>MedicalField</strong>
+      <nav>
+        <button data-aba="cadastros">Cadastros</button>
+        <button data-aba="prontuarios">Prontuários</button>
+        <button data-aba="atendimentos">Atendimentos</button>
+        <button data-aba="auditoria">Auditoria</button>
+        <button data-aba="logs">Logs</button>
+      </nav>
+      <span id="usuario"></span>
+      <button id="sair">Sair</button>
+    </header>
+    <main>
+      <p id="mensagem"></p>
+      <div id="conteudo"></div>
+    </main>
+  </section>
+
+  <script src="portal.js"></script>
+</body>
+</html>
