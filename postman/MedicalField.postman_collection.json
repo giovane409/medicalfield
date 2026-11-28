@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "MedicalField",
-    "description": "Fase 1: Identidade (Java, :8081) e Clínico (Python, :8082). Rode primeiro um dos logins: ele guarda o token na variável {{token}}.",
+    "description": "MedicalField: Identidade (Java, :8081), Clínico (Python, :8082) e Documentos (Node, :8083). Rode primeiro um dos logins: ele guarda o token na variável {{token}}.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -33,6 +33,14 @@
     },
     {
       "key": "medicamento_id",
+      "value": ""
+    },
+    {
+      "key": "documentos",
+      "value": "http://177.44.248.43:8083"
+    },
+    {
+      "key": "atendimento_id",
       "value": ""
     }
   ],
@@ -295,7 +303,20 @@
               "mode": "raw",
               "raw": "{\n  \"pessoa_id\": \"{{pessoa_id}}\",\n  \"data_hora\": \"2026-11-28T14:30:00-03:00\",\n  \"local\": \"BR-386, km 350\",\n  \"pa_sistolica\": 130,\n  \"pa_diastolica\": 85,\n  \"freq_cardiaca\": 102,\n  \"freq_respiratoria\": 20,\n  \"temperatura\": 36.9,\n  \"saturacao_o2\": 94,\n  \"glicemia\": 110,\n  \"glasgow_ocular\": 3,\n  \"glasgow_verbal\": 4,\n  \"glasgow_motora\": 6,\n  \"manchester\": \"AMARELO\",\n  \"start\": \"AMARELO\",\n  \"observacoes\": \"Colisão de carro, consciente\",\n  \"medicamentos\": [\n    {\n      \"medicamento_id\": \"{{medicamento_id}}\",\n      \"dose\": \"1 mg\",\n      \"via\": \"intravenosa\"\n    }\n  ]\n}"
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('atendimento_id', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Listar atendimentos",
@@ -319,6 +340,118 @@
             "method": "GET",
             "header": [],
             "url": "{{clinico}}/pessoa",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sincronização (Python)",
+      "item": [
+        {
+          "name": "Sync push (envie 2 vezes: APLICADO e depois DUPLICADO)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clinico}}/sync/push",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dispositivo_id\": \"postman\",\n  \"operacoes\": [\n    {\n      \"op_id\": \"11111111-aaaa-4aaa-8aaa-000000000001\",\n      \"entidade\": \"pessoa\",\n      \"dados\": {\n        \"id\": \"11111111-bbbb-4bbb-8bbb-000000000001\",\n        \"nome\": \"Teste Idempotência\",\n        \"updated_at\": \"2026-12-01T10:00:00-03:00\"\n      }\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Sync pull (tudo)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{clinico}}/sync/pull"
+          }
+        },
+        {
+          "name": "Auditoria",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{clinico}}/auditoria"
+          }
+        },
+        {
+          "name": "Atendimento completo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{clinico}}/atendimento/{{atendimento_id}}/completo"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Documentos (Node)",
+      "item": [
+        {
+          "name": "Ficha em PDF (use Send and Download)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{documentos}}/ficha/{{atendimento_id}}/pdf"
+          }
+        },
+        {
+          "name": "Enviar ficha por e-mail",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{documentos}}/ficha/{{atendimento_id}}/email",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destinatario\": \"TROQUE@exemplo.com\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Enviar logs offline",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{documentos}}/log",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dispositivo_id\": \"postman\",\n  \"logs\": [\n    {\n      \"id\": \"22222222-aaaa-4aaa-8aaa-000000000001\",\n      \"data_hora\": \"2026-12-01T10:00:00-03:00\",\n      \"acao\": \"TESTE_POSTMAN\",\n      \"detalhe\": \"log enviado pelo Postman\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar logs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{documentos}}/log"
+          }
+        },
+        {
+          "name": "Logs SEM token (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{documentos}}/log",
             "auth": {
               "type": "noauth"
             }
