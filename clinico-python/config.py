@@ -17,3 +17,6 @@ def pegar(chave):
 PORTA = int(pegar("PORTA"))
 DB_URL = pegar("DB_URL")
 JWT_SEGREDO = pegar("JWT_SEGREDO")
+
+# Regra de conflito da sincronização: ULTIMA_ALTERACAO, SERVIDOR ou CLIENTE (ver conflito.py)
+ESTRATEGIA_CONFLITO = pegar("ESTRATEGIA_CONFLITO")

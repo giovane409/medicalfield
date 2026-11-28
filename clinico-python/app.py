@@ -11,7 +11,8 @@ from werkzeug.exceptions import HTTPException
 
 import config
 import middlewares
-from repositorios import AtendimentoRepositorio, PessoaRepositorio, ProntuarioRepositorio
+import sincronizacao
+from repositorios import AtendimentoRepositorio, AuditoriaRepositorio, PessoaRepositorio, ProntuarioRepositorio
 
 app = Flask(__name__)
 app.json.ensure_ascii = False  # mostra "João" no JSON, e não "Jo\u00e3o"
@@ -25,6 +26,7 @@ app.after_request(middlewares.log_fim)         # na volta: grava o log já saben
 pessoas = PessoaRepositorio()
 prontuarios = ProntuarioRepositorio()
 atendimentos = AtendimentoRepositorio()
+auditoria = AuditoriaRepositorio()
 
 
 class DadoInvalido(Exception):
@@ -125,6 +127,34 @@ def listar_atendimentos():
 @app.get("/atendimento/<pessoa_id>")
 def atendimentos_da_pessoa(pessoa_id):
     return jsonify(atendimentos.listar_da_pessoa(pessoa_id))
+
+
+@app.get("/atendimento/<atendimento_id>/completo")
+def atendimento_completo(atendimento_id):
+    """Um atendimento com pessoa, prontuário, profissional e medicamentos. O Node usa para montar o PDF."""
+    atendimento = atendimentos.buscar_completo(atendimento_id)
+    if atendimento is None:
+        return jsonify(erro="Atendimento não encontrado"), 404
+    return jsonify(atendimento)
+
+
+# ---------------- Sincronização offline ----------------
+
+@app.post("/sync/push")
+def sync_push():
+    """Recebe a Outbox do cliente. Detalhes em sincronizacao.py."""
+    return jsonify(sincronizacao.receber_lote(request.get_json(silent=True) or {}, g.profissional_id))
+
+
+@app.get("/sync/pull")
+def sync_pull():
+    """Devolve o que mudou no servidor desde a última vez (?desde=<data ISO>)."""
+    return jsonify(sincronizacao.novidades(request.args.get("desde") or None))
+
+
+@app.get("/auditoria")
+def listar_auditoria():
+    return jsonify(auditoria.listar())
 
 
 # ---------------- Erros, sempre em JSON {"erro": "..."} ----------------
