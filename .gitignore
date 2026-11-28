@@ -1,0 +1,9 @@
+# Configurações com senha: nunca vão para o Git. Cada serviço tem um .env.exemplo no lugar.
+.env
+
+# Saídas de compilação e ambientes
+target/
+venv/
+__pycache__/
+node_modules/
+*.pyc
