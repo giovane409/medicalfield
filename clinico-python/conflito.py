@@ -44,7 +44,7 @@ class ClienteVence:
         return "CLIENTE"
 
 
-# PADRÃO: Factory — o único lugar que transforma o texto do .env em uma Strategy
+# PADRÃO: Factory (Simple Factory) — o único lugar que transforma o texto do .env em uma Strategy
 def fabrica_estrategia_conflito(nome=None):
     estrategias = {
         "ULTIMA_ALTERACAO": UltimaAlteracaoVence,

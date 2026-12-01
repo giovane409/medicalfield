@@ -28,7 +28,7 @@ Um banco só; cada tabela tem um serviço dono, que é o único que escreve nela
                           op_id, entidade, registro_id, resultado, detalhe   -> rastreabilidade
  log_acesso (todos)       id, data_hora, ip, profissional_id, metodo, rota,
                           status, tempo_ms, servico                          -> LGPD / acesso
- log_offline (Node)       id PK, data_hora, profissional_id, dispositivo_id,
+ log_offline (JS/Node)       id PK, data_hora, profissional_id, dispositivo_id,
                           acao, detalhe, recebido_em                         -> logs feitos offline
 ```
 
