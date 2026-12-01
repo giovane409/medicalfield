@@ -193,6 +193,32 @@
           ]
         },
         {
+          "name": "Cadastrar medicamento (POST /medicamento)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Cloreto de potássio\",\n  \"apresentacao\": \"ampola 19,1%\"\n}"
+            },
+            "url": {
+              "raw": "{{identidade}}/medicamento",
+              "host": [
+                "{{identidade}}"
+              ],
+              "path": [
+                "medicamento"
+              ]
+            },
+            "description": "Cadastra um medicamento novo. Depois, o cliente recebe ele no botão \"Receber dados\"."
+          }
+        },
+        {
           "name": "Medicamentos SEM token (401)",
           "request": {
             "method": "GET",
