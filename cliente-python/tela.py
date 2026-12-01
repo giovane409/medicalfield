@@ -71,6 +71,7 @@ class TelaPrincipal:
         self._montar_barra_superior()
         abas = ttk.Notebook(raiz)
         abas.pack(fill="both", expand=True, padx=8, pady=8)
+        abas.add(self._aba_dados(abas), text="Dados no aparelho")
         abas.add(self._aba_paciente(abas), text="Paciente e prontuário")
         abas.add(self._aba_atendimento(abas), text="Atendimento")
         abas.add(self._aba_registros(abas), text="Registros locais e fila")
@@ -135,6 +136,54 @@ class TelaPrincipal:
         if self.rede.online and self.local.quantidade_pendente() > 0:
             self.sincronizar()
         self.raiz.after(self.intervalo_ms, self._sincronizacao_automatica)
+
+    # ---------------- aba 0: o que está guardado no SQLite deste notebook ----------------
+
+    def _aba_dados(self, pai):
+        """Só leitura: pacientes, atendimentos e medicamentos que estão no banco local (SQLite)."""
+        aba = ttk.Frame(pai, padding=10)
+        self.rotulo_pacientes = ttk.Label(aba, font=("Arial", 11, "bold"))
+        self.rotulo_pacientes.pack(anchor="w")
+        self.tabela_pacientes = self._tabela(aba, [("nome", "Nome", 220), ("cpf", "CPF", 120),
+                                                   ("nascimento", "Nascimento", 100), ("sexo", "Sexo", 50),
+                                                   ("telefone", "Telefone", 120), ("email", "E-mail", 200)], 6)
+        self.rotulo_atend_dados = ttk.Label(aba, font=("Arial", 11, "bold"))
+        self.rotulo_atend_dados.pack(anchor="w", pady=(8, 0))
+        self.tabela_atend_dados = self._tabela(aba, [("data", "Data e hora", 130), ("pessoa", "Paciente", 200),
+                                                     ("pa", "PA", 70), ("fc", "FC", 50), ("spo2", "SpO2", 50),
+                                                     ("glasgow", "Glasgow", 60), ("manchester", "Manchester", 90),
+                                                     ("situacao", "Situação", 130)], 6)
+        self.rotulo_meds = ttk.Label(aba, font=("Arial", 11, "bold"))
+        self.rotulo_meds.pack(anchor="w", pady=(8, 0))
+        self.tabela_meds = self._tabela(aba, [("nome", "Nome", 250), ("apresentacao", "Apresentação", 300)], 6)
+        return aba
+
+    def _tabela(self, pai, colunas, altura):
+        tabela = ttk.Treeview(pai, columns=[c for c, _, _ in colunas], show="headings", height=altura)
+        for coluna, titulo, largura in colunas:
+            tabela.heading(coluna, text=titulo)
+            tabela.column(coluna, width=largura)
+        tabela.pack(fill="x", pady=2)
+        return tabela
+
+    def _atualizar_aba_dados(self, atendimentos):
+        for tabela in (self.tabela_pacientes, self.tabela_atend_dados, self.tabela_meds):
+            tabela.delete(*tabela.get_children())
+        for p in self.pessoas:
+            self.tabela_pacientes.insert("", "end", values=(
+                p["nome"], p["cpf"] or "-", p["data_nascimento"] or "-", p["sexo"] or "-",
+                p["telefone"] or "-", p["email"] or "-"))
+        for a in atendimentos:
+            pa = f"{a['pa_sistolica']}/{a['pa_diastolica']}" if a["pa_sistolica"] else "-"
+            self.tabela_atend_dados.insert("", "end", values=(
+                hora_local(a["data_hora"])[:16], a["pessoa_nome"], pa, a["freq_cardiaca"] or "-",
+                a["saturacao_o2"] or "-", a["glasgow_total"] or "-", a["manchester"] or "-",
+                "pendente (na fila)" if a["pendente"] else "sincronizado"))
+        for m in self.medicamentos_disponiveis:
+            self.tabela_meds.insert("", "end", values=(m["nome"], m["apresentacao"] or "-"))
+        self.rotulo_pacientes.config(text=f"Pacientes ({len(self.pessoas)})")
+        self.rotulo_atend_dados.config(text=f"Atendimentos ({len(atendimentos)})")
+        self.rotulo_meds.config(text=f"Medicamentos ({len(self.medicamentos_disponiveis)})")
 
     # ---------------- aba 1: paciente e prontuário ----------------
 
@@ -396,8 +445,10 @@ class TelaPrincipal:
         self.combo_medicamento.config(
             values=[f"{m['nome']} ({m['apresentacao'] or ''})" for m in self.medicamentos_disponiveis])
 
+        atendimentos = self.local.listar_atendimentos()
+        self._atualizar_aba_dados(atendimentos)
         self.tabela_atend.delete(*self.tabela_atend.get_children())
-        for a in self.local.listar_atendimentos():
+        for a in atendimentos:
             self.tabela_atend.insert("", "end", values=(
                 hora_local(a["data_hora"])[:16], a["pessoa_nome"], a["glasgow_total"] or "-",
                 a["manchester"] or "-", a["start"] or "-",

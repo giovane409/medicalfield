@@ -145,6 +145,7 @@ class RepositorioLocal:
         """Atendimentos locais, com o nome da pessoa e se ainda estão na fila (pendente)."""
         return [dict(l) for l in self.conexao.execute(
             """SELECT a.id, a.data_hora, p.nome AS pessoa_nome, a.glasgow_total, a.manchester, a.start,
+                      a.pa_sistolica, a.pa_diastolica, a.freq_cardiaca, a.saturacao_o2,
                       EXISTS (SELECT 1 FROM outbox o WHERE o.registro_id = a.id AND o.enviado_em IS NULL)
                         AS pendente
                FROM atendimento a LEFT JOIN pessoa p ON p.id = a.pessoa_id
