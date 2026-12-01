@@ -1,0 +1,1284 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "MedicalField - APIs",
+    "version": "1.0.0",
+    "description": "Documentação das rotas dos 3 serviços (Java, Python e JavaScript/Node.js).\n\n**Como testar:** 1) abra `POST /auth/login` → Try it out → Execute; 2) copie o `token` da resposta; 3) clique em **Authorize** (cadeado) e cole só o token; 4) agora qualquer rota funciona. Sem token, toda rota (menos o login) responde **401**."
+  },
+  "tags": [
+    {
+      "name": "Identidade (Java :8081)"
+    },
+    {
+      "name": "Clínico (Python :8082)"
+    },
+    {
+      "name": "Sincronização (Python :8082)"
+    },
+    {
+      "name": "Documentos e Logs (JavaScript/Node.js :8083)"
+    }
+  ],
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Identidade (Java :8081)"
+        ],
+        "summary": "Autentica o profissional e devolve o token (única rota sem token)",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              },
+              "example": {
+                "registro": "CRM-12345",
+                "senha": "senha123"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token JWT (8 h) e dados do profissional",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaLogin"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Registro ou senha inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erro"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/medicamento": {
+      "get": {
+        "tags": [
+          "Identidade (Java :8081)"
+        ],
+        "summary": "Lista todos os medicamentos",
+        "responses": {
+          "200": {
+            "description": "Medicamentos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Medicamento"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SemToken"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Identidade (Java :8081)"
+        ],
+        "summary": "Cadastra um medicamento novo",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovoMedicamento"
+              },
+              "example": {
+                "nome": "Cloreto de potássio",
+                "apresentacao": "ampola 19,1%"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Medicamento criado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Medicamento"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SemToken"
+          },
+          "400": {
+            "$ref": "#/components/responses/DadoInvalido"
+          }
+        }
+      }
+    },
+    "/profissional": {
+      "get": {
+        "tags": [
+          "Identidade (Java :8081)"
+        ],
+        "summary": "Lista os profissionais (sem o hash da senha)",
+        "responses": {
+          "200": {
+            "description": "Profissionais",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Profissional"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SemToken"
+          }
+        }
+      }
+    },
+    "/pessoa": {
+      "post": {
+        "tags": [
+          "Clínico (Python :8082)"
+        ],
+        "summary": "Cadastra nova pessoa",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pessoa"
+              },
+              "example": {
+                "nome": "Paciente de teste",
+                "cpf": "000.000.000-00",
+                "sexo": "F"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pessoa criada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SemToken"
+          },
+          "400": {
+            "$ref": "#/components/responses/DadoInvalido"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Clínico (Python :8082)"
+        ],
+        "summary": "Lista todas as pessoas",
+        "responses": {
+          "200": {
+            "description": "Pessoas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Pessoa"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SemToken"
+          }
+        }
+      }
+    },
+    "/prontuario": {
+      "post": {
+        "tags": [
+          "Clínico (Python :8082)"
+        ],
+        "summary": "Cadastra um prontuário",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Prontuario"
+              },
+              "example": {
+                "pessoa_id": "b0000000-0000-0000-0000-000000000002",
+                "tipo_sanguineo": "O+"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Prontuário criado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SemToken"
+          },
+          "400": {
+            "$ref": "#/components/responses/DadoInvalido"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Clínico (Python :8082)"
+        ],
+        "summary": "Obtém todos os prontuários de todas as pessoas",
+        "responses": {
+          "200": {
+            "description": "Prontuários",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Prontuario"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SemToken"
+          }
+        }
+      }
+    },
+    "/prontuario/{pessoa_id}": {
+      "get": {
+        "tags": [
+          "Clínico (Python :8082)"
+        ],
+        "summary": "Obtém o prontuário de uma pessoa",
+        "parameters": [
+          {
+            "name": "pessoa_id",
+            "in": "path",
+            "required": true,
+            "description": "id da pessoa",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Prontuário",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prontuario"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SemToken"
+          },
+          "404": {
+            "$ref": "#/components/responses/NaoEncontrado"
+          }
+        }
+      }
+    },
+    "/atendimento": {
+      "post": {
+        "tags": [
+          "Clínico (Python :8082)"
+        ],
+        "summary": "Cadastra um atendimento (com os medicamentos dados)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Atendimento"
+              },
+              "example": {
+                "pessoa_id": "b0000000-0000-0000-0000-000000000002",
+                "data_hora": "2026-12-01T10:00:00-03:00",
+                "local": "Teste pelo Swagger",
+                "pa_sistolica": 120,
+                "pa_diastolica": 80,
+                "freq_cardiaca": 80,
+                "saturacao_o2": 97,
+                "glasgow_ocular": 4,
+                "glasgow_verbal": 5,
+                "glasgow_motora": 6,
+                "manchester": "VERDE",
+                "medicamentos": [
+                  {
+                    "medicamento_id": "a0000000-0000-0000-0000-000000000001",
+                    "dose": "1 ampola",
+                    "via": "intramuscular"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Atendimento criado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SemToken"
+          },
+          "400": {
+            "$ref": "#/components/responses/DadoInvalido"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Clínico (Python :8082)"
+        ],
+        "summary": "Lista todos os atendimentos (com medicamentos)",
+        "responses": {
+          "200": {
+            "description": "Atendimentos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Atendimento"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SemToken"
+          }
+        }
+      }
+    },
+    "/atendimento/{pessoa_id}": {
+      "get": {
+        "tags": [
+          "Clínico (Python :8082)"
+        ],
+        "summary": "Obtém todos os atendimentos de uma pessoa",
+        "parameters": [
+          {
+            "name": "pessoa_id",
+            "in": "path",
+            "required": true,
+            "description": "id da pessoa",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Atendimentos da pessoa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Atendimento"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SemToken"
+          }
+        }
+      }
+    },
+    "/atendimento/{atendimento_id}/completo": {
+      "get": {
+        "tags": [
+          "Clínico (Python :8082)"
+        ],
+        "summary": "Um atendimento com pessoa, prontuário e profissional (o PDF usa)",
+        "parameters": [
+          {
+            "name": "atendimento_id",
+            "in": "path",
+            "required": true,
+            "description": "id do atendimento",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Atendimento completo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Atendimento"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SemToken"
+          },
+          "404": {
+            "$ref": "#/components/responses/NaoEncontrado"
+          }
+        }
+      }
+    },
+    "/sync/push": {
+      "post": {
+        "tags": [
+          "Sincronização (Python :8082)"
+        ],
+        "summary": "Recebe a Outbox do cliente (idempotência pelo op_id, conflito pela Strategy, auditoria)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoteSync"
+              },
+              "example": {
+                "dispositivo_id": "swagger",
+                "operacoes": [
+                  {
+                    "op_id": "f0000000-0000-0000-0000-000000000001",
+                    "entidade": "pessoa",
+                    "dados": {
+                      "id": "f1000000-0000-0000-0000-000000000001",
+                      "nome": "Pessoa enviada pelo Swagger",
+                      "updated_at": "2026-12-01T10:00:00-03:00"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resultado de cada operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoSync"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SemToken"
+          }
+        }
+      }
+    },
+    "/sync/pull": {
+      "get": {
+        "tags": [
+          "Sincronização (Python :8082)"
+        ],
+        "summary": "Devolve o que mudou no servidor depois de 'desde'",
+        "parameters": [
+          {
+            "name": "desde",
+            "in": "query",
+            "required": false,
+            "description": "data ISO; vazio = tudo",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Novidades",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "agora": {
+                      "type": "string"
+                    },
+                    "pessoas": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Pessoa"
+                      }
+                    },
+                    "prontuarios": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Prontuario"
+                      }
+                    },
+                    "atendimentos": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Atendimento"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SemToken"
+          }
+        }
+      }
+    },
+    "/auditoria": {
+      "get": {
+        "tags": [
+          "Sincronização (Python :8082)"
+        ],
+        "summary": "Últimas linhas da auditoria da sincronização",
+        "responses": {
+          "200": {
+            "description": "Auditoria",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SemToken"
+          }
+        }
+      }
+    },
+    "/ficha/{atendimento_id}/pdf": {
+      "get": {
+        "tags": [
+          "Documentos e Logs (JavaScript/Node.js :8083)"
+        ],
+        "summary": "Gera a Ficha de Atendimento em PDF",
+        "parameters": [
+          {
+            "name": "atendimento_id",
+            "in": "path",
+            "required": true,
+            "description": "id do atendimento",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Arquivo PDF",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SemToken"
+          },
+          "404": {
+            "$ref": "#/components/responses/NaoEncontrado"
+          }
+        }
+      }
+    },
+    "/ficha/{atendimento_id}/email": {
+      "post": {
+        "tags": [
+          "Documentos e Logs (JavaScript/Node.js :8083)"
+        ],
+        "summary": "Envia a ficha em PDF por e-mail (anexo)",
+        "parameters": [
+          {
+            "name": "atendimento_id",
+            "in": "path",
+            "required": true,
+            "description": "id do atendimento",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "destinatario"
+                ],
+                "properties": {
+                  "destinatario": {
+                    "type": "string",
+                    "format": "email"
+                  }
+                }
+              },
+              "example": {
+                "destinatario": "paciente@exemplo.com"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Enviado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "mensagem": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SemToken"
+          },
+          "400": {
+            "$ref": "#/components/responses/DadoInvalido"
+          },
+          "404": {
+            "$ref": "#/components/responses/NaoEncontrado"
+          }
+        }
+      }
+    },
+    "/log": {
+      "post": {
+        "tags": [
+          "Documentos e Logs (JavaScript/Node.js :8083)"
+        ],
+        "summary": "Recebe os logs gravados offline no cliente",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoteLog"
+              },
+              "example": {
+                "dispositivo_id": "swagger",
+                "logs": [
+                  {
+                    "id": "f2000000-0000-0000-0000-000000000001",
+                    "data_hora": "2026-12-01T10:00:00-03:00",
+                    "acao": "TESTE_SWAGGER",
+                    "detalhe": "enviado pela documentação"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Logs gravados",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "recebidos": {
+                      "type": "integer"
+                    },
+                    "novos": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SemToken"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Documentos e Logs (JavaScript/Node.js :8083)"
+        ],
+        "summary": "Lista os logs de acesso dos 3 serviços e os logs offline",
+        "responses": {
+          "200": {
+            "description": "Logs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "acesso": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LogAcesso"
+                      }
+                    },
+                    "offline": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SemToken"
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "token": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "token": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Erro": {
+        "type": "object",
+        "properties": {
+          "erro": {
+            "type": "string"
+          }
+        }
+      },
+      "Login": {
+        "type": "object",
+        "required": [
+          "registro",
+          "senha"
+        ],
+        "properties": {
+          "registro": {
+            "type": "string",
+            "description": "CRM-12345, COREN-9876 ou SOC-0042"
+          },
+          "senha": {
+            "type": "string"
+          }
+        }
+      },
+      "RespostaLogin": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "profissional": {
+            "$ref": "#/components/schemas/Profissional"
+          }
+        }
+      },
+      "Profissional": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "registro": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "CRM",
+              "COREN",
+              "SOCORRISTA"
+            ]
+          },
+          "nome": {
+            "type": "string"
+          },
+          "ativo": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Medicamento": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "apresentacao": {
+            "type": "string"
+          },
+          "ativo": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        }
+      },
+      "NovoMedicamento": {
+        "type": "object",
+        "required": [
+          "nome"
+        ],
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "apresentacao": {
+            "type": "string"
+          }
+        }
+      },
+      "Pessoa": {
+        "type": "object",
+        "required": [
+          "nome"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "opcional; o cliente sempre manda"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "cpf": {
+            "type": "string"
+          },
+          "data_nascimento": {
+            "type": "string",
+            "format": "date"
+          },
+          "sexo": {
+            "type": "string",
+            "enum": [
+              "M",
+              "F",
+              "O"
+            ]
+          },
+          "telefone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        }
+      },
+      "Prontuario": {
+        "type": "object",
+        "required": [
+          "pessoa_id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pessoa_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tipo_sanguineo": {
+            "type": "string"
+          },
+          "alergias": {
+            "type": "string"
+          },
+          "comorbidades": {
+            "type": "string"
+          },
+          "observacoes": {
+            "type": "string"
+          }
+        }
+      },
+      "MedicamentoDado": {
+        "type": "object",
+        "required": [
+          "medicamento_id",
+          "dose"
+        ],
+        "properties": {
+          "medicamento_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dose": {
+            "type": "string"
+          },
+          "via": {
+            "type": "string"
+          },
+          "horario": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Atendimento": {
+        "type": "object",
+        "required": [
+          "pessoa_id",
+          "data_hora"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pessoa_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "data_hora": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "local": {
+            "type": "string"
+          },
+          "pa_sistolica": {
+            "type": "integer"
+          },
+          "pa_diastolica": {
+            "type": "integer"
+          },
+          "freq_cardiaca": {
+            "type": "integer"
+          },
+          "freq_respiratoria": {
+            "type": "integer"
+          },
+          "temperatura": {
+            "type": "number"
+          },
+          "saturacao_o2": {
+            "type": "integer"
+          },
+          "glicemia": {
+            "type": "integer"
+          },
+          "glasgow_ocular": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "glasgow_verbal": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "glasgow_motora": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "glasgow_total": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "calculado pelo servidor"
+          },
+          "manchester": {
+            "type": "string",
+            "enum": [
+              "VERMELHO",
+              "LARANJA",
+              "AMARELO",
+              "VERDE",
+              "AZUL"
+            ]
+          },
+          "start": {
+            "type": "string",
+            "enum": [
+              "VERMELHO",
+              "AMARELO",
+              "VERDE",
+              "PRETO"
+            ]
+          },
+          "observacoes": {
+            "type": "string"
+          },
+          "medicamentos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MedicamentoDado"
+            }
+          }
+        }
+      },
+      "LoteSync": {
+        "type": "object",
+        "properties": {
+          "dispositivo_id": {
+            "type": "string"
+          },
+          "operacoes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "op_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "chave de idempotência"
+                },
+                "entidade": {
+                  "type": "string",
+                  "enum": [
+                    "pessoa",
+                    "prontuario",
+                    "atendimento"
+                  ]
+                },
+                "dados": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ResultadoSync": {
+        "type": "object",
+        "properties": {
+          "estrategia": {
+            "type": "string"
+          },
+          "resultados": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "op_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "entidade": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "resultado": {
+                  "type": "string",
+                  "enum": [
+                    "APLICADO",
+                    "DUPLICADO",
+                    "CONFLITO_CLIENTE_VENCEU",
+                    "CONFLITO_SERVIDOR_VENCEU",
+                    "ERRO"
+                  ]
+                },
+                "detalhe": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "LoteLog": {
+        "type": "object",
+        "properties": {
+          "dispositivo_id": {
+            "type": "string"
+          },
+          "logs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "data_hora": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "acao": {
+                  "type": "string"
+                },
+                "detalhe": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "LogAcesso": {
+        "type": "object",
+        "properties": {
+          "data_hora": {
+            "type": "string"
+          },
+          "servico": {
+            "type": "string"
+          },
+          "ip": {
+            "type": "string"
+          },
+          "profissional_nome": {
+            "type": "string"
+          },
+          "metodo": {
+            "type": "string"
+          },
+          "rota": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "tempo_ms": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "responses": {
+      "SemToken": {
+        "description": "Sem token, token inválido ou expirado",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            },
+            "example": {
+              "erro": "Token ausente"
+            }
+          }
+        }
+      },
+      "DadoInvalido": {
+        "description": "Dado obrigatório faltando ou inválido",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            }
+          }
+        }
+      },
+      "NaoEncontrado": {
+        "description": "Registro não existe",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            }
+          }
+        }
+      }
+    }
+  }
+}

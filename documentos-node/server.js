@@ -7,18 +7,20 @@ const { logAcesso, autenticacao, cors } = require('./middlewares');
 const { logAcessoRepositorio, logOfflineRepositorio } = require('./repositorios');
 const { buscarAtendimento, gerarPdf } = require('./ficha');
 const { enviarFicha } = require('./email');
+const swagger = require('./swagger');
 
 const app = express();
 app.set('trust proxy', false);
 app.use(express.json());
 
-// PADRÃO: Chain of Responsibility — log → (portal público) → auth → rota; cada elo passa adiante com next() ou barra
+// PADRÃO: Chain of Responsibility — log → (portal e /docs públicos) → auth → rota; cada elo passa adiante com next() ou barra
 app.use(logAcesso);                                       // elo 1: mede o tempo e grava quando a resposta sai
 app.use(cors);
 app.use(express.static(path.join(__dirname, 'public'))); // portal: só HTML/CSS/JS, sem dado nenhum
 app.get('/config.json', (req, res) => {                  // endereços dos serviços para o portal (sem segredo)
   res.json({ identidade: config.URL_PUBLICA_IDENTIDADE, clinico: config.URL_PUBLICA_CLINICO });
 });
+app.use('/docs', ...swagger);                             // documentação Swagger: pública, como o portal (os dados continuam exigindo token)
 app.use(autenticacao);                                    // elo 2: daqui para baixo, sem token válido é 401
 
 // ---------------- Ficha em PDF ----------------
