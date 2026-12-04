@@ -7,14 +7,14 @@ Usuários: `CRM-12345`, `COREN-9876`, `SOC-0042`, todos com a senha `senha123`.
 | # | Onde | O que fazer | O que deve aparecer |
 |---|---|---|---|
 | 1 | Portal | Entrar com `CRM-12345` / `senha123` | Abre o portal com o nome "Ana Souza" no topo |
-| 2 | Portal | Aba **Cadastros** | Medicamentos e profissionais |
+| 2 | Portal | Aba **Resumo** (totais) e **Cadastros** | Totais de pacientes, prontuários, atendimentos e medicamentos; listas de medicamentos e profissionais |
 | 3 | Portal | Aba **Prontuários** | Prontuários e pessoas do servidor |
 | 4 | Portal | Aba **Atendimentos** | Lista de atendimentos com botões PDF e E-mail |
 | 5 | Cliente | Abrir `python main.py` e entrar com `SOC-0042` / `senha123` | Janela principal com **ONLINE** em verde |
 | 6 | Cliente | Botão **Receber dados** | Mensagem "Dados recebidos"; os medicamentos aparecem na aba Atendimento |
 | 7 | Cliente | Online: aba Paciente → salvar um paciente; aba Atendimento → escolher o paciente, preencher sinais vitais, Glasgow, Manchester, START, adicionar um medicamento → **Salvar atendimento** | Mensagem "Sincronizado: ..." e "Na fila: 0"; na aba Registros, situação "sincronizado" |
 | 8 | Portal | Aba **Atendimentos** (clicar de novo para recarregar) | O atendimento do passo 7 aparece |
-| 9 | VM | Inserir um medicamento direto no banco (comando abaixo) | `INSERT 0 1` |
+| 9 | Portal | Aba **Cadastros** → **Novo medicamento** → nome e apresentação → **Salvar medicamento** (ou direto no banco, comando abaixo) | Mensagem "Medicamento ... cadastrado" |
 | 10 | Portal | Abas **Cadastros** e **Atendimentos** | O medicamento novo aparece em Cadastros |
 | 11 | Cliente | **Receber dados** | O medicamento novo aparece na lista da aba Atendimento |
 | 12 | Cliente | Desmarcar **Simular Conectividade** (fica **OFFLINE** vermelho). Criar paciente + prontuário e registrar um atendimento | "Offline: ficou na fila..."; "Na fila: 3"; na aba Registros, "pendente (na fila)" |
@@ -24,9 +24,9 @@ Usuários: `CRM-12345`, `COREN-9876`, `SOC-0042`, todos com a senha `senha123`.
 | 16 | Portal | Aba Atendimentos → botão **PDF** | Baixa `ficha-<id>.pdf` com paciente, sinais vitais, Glasgow, triagem e medicamentos |
 | 17 | Portal | Botão **E-mail** → digitar o e-mail | "Ficha enviada para ..." e o e-mail chega com o PDF anexo |
 
-**Passo 9 (na VM):**
+**Passo 9 pelo banco (alternativa, na VM):**
 ```
-psql -h localhost -U medicalfield -d medicalfield -c "INSERT INTO medicamento (id, nome, apresentacao) VALUES (gen_random_uuid(), 'Amiodarona', 'ampola 150 mg/3 ml');"
+psql -h localhost -U medicalfield -d medicalfield -c "INSERT INTO medicamento (id, nome, apresentacao) VALUES (gen_random_uuid(), 'Hidrocortisona', 'frasco 500 mg');"
 ```
 
 ## Demonstrações extras (se o professor pedir)

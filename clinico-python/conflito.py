@@ -17,8 +17,18 @@ def _como_data(valor):
     return datetime.fromisoformat(valor)
 
 
-# PADRÃO: Strategy — cada classe abaixo é uma regra de conflito com o mesmo método resolver()
-class UltimaAlteracaoVence:
+# PADRÃO: Strategy — o contrato: toda regra de conflito herda desta classe e implementa resolver()
+class EstrategiaConflito:
+    """Interface da Strategy. A sincronização só conhece este método; não sabe qual regra está usando."""
+    nome = None
+
+    def resolver(self, no_servidor, recebido):
+        """Recebe as duas versões do registro e devolve "CLIENTE" ou "SERVIDOR"."""
+        raise NotImplementedError("Cada estratégia precisa implementar resolver()")
+
+
+# As 3 estratégias concretas: trocam entre si porque cumprem o mesmo contrato
+class UltimaAlteracaoVence(EstrategiaConflito):
     """Padrão do enunciado: vence quem alterou por último (updated_at mais recente)."""
     nome = "ULTIMA_ALTERACAO"
 
@@ -28,7 +38,7 @@ class UltimaAlteracaoVence:
         return "SERVIDOR"
 
 
-class ServidorVence:
+class ServidorVence(EstrategiaConflito):
     """O que já está no servidor nunca é sobrescrito pela sincronização."""
     nome = "SERVIDOR"
 
@@ -36,7 +46,7 @@ class ServidorVence:
         return "SERVIDOR"
 
 
-class ClienteVence:
+class ClienteVence(EstrategiaConflito):
     """O que vem do campo sempre sobrescreve o servidor."""
     nome = "CLIENTE"
 
@@ -44,7 +54,7 @@ class ClienteVence:
         return "CLIENTE"
 
 
-# PADRÃO: Factory — o único lugar que transforma o texto do .env em uma Strategy
+# PADRÃO: Factory (Simple Factory) — o único lugar que transforma o texto do .env em uma Strategy
 def fabrica_estrategia_conflito(nome=None):
     estrategias = {
         "ULTIMA_ALTERACAO": UltimaAlteracaoVence,

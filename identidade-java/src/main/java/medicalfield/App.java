@@ -27,6 +27,7 @@ public class App {
         // elo 3: as rotas
         app.post("/auth/login", LoginRota::entrar);
         app.get("/medicamento", ctx -> ctx.json(medicamentos.listar()));
+        app.post("/medicamento", MedicamentoRota::cadastrar);
         app.get("/profissional", ctx -> ctx.json(profissionais.listar()));
 
         // Erros viram JSON {"erro": "..."}, no mesmo formato nos 3 serviços

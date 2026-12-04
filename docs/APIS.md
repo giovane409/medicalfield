@@ -4,12 +4,16 @@ Todas as rotas, exceto `POST /auth/login` e os arquivos do portal, exigem o cabe
 `Authorization: Bearer <token>`. Sem token, ou com token inválido ou vencido, a resposta é **401** `{"erro": "..."}`.
 Erros de dados dão **400**, registro inexistente **404**. A coleção do Postman está em `postman/`.
 
+**Swagger:** a mesma documentação, testável no navegador, está em `http://177.44.248.43:8083/docs`
+(arquivo `documentos-node/openapi.json`). Faça o login, copie o token, clique em **Authorize** e cole.
+
 ## Identidade e Cadastros (Java, :8081)
 
 | Método | Rota | Corpo | Resposta |
 |---|---|---|---|
 | POST | `/auth/login` | `{"registro": "CRM-12345", "senha": "senha123"}` | `200 {"token": "eyJ...", "profissional": {id, registro, tipo, nome}}` ou `401` |
 | GET | `/medicamento` | | `200 [{id, nome, apresentacao, ativo, updatedAt}]` |
+| POST | `/medicamento` | `{"nome": "Diazepam"*, "apresentacao": "ampola 5 mg/ml"}` | `201 {id, nome, apresentacao, ativo, updatedAt}` ou `400` sem nome |
 | GET | `/profissional` | | `200 [{id, registro, tipo, nome, ativo}]` (sem o hash da senha) |
 
 O token (JWT HS256) leva `sub` (id do profissional), `nome`, `tipo`, `registro` e `exp` (validade, `JWT_EXPIRACAO_MIN`).
@@ -35,12 +39,13 @@ O token (JWT HS256) leva `sub` (id do profissional), `nome`, `tipo`, `registro` 
 O `profissional_id` vem sempre do token. O `glasgow_total` é calculado pelo servidor.
 Valores de `resultado` no push: `APLICADO`, `DUPLICADO`, `CONFLITO_CLIENTE_VENCEU`, `CONFLITO_SERVIDOR_VENCEU`, `ERRO`.
 
-## Documentos e Logs (Node, :8083)
+## Documentos e Logs (JavaScript/Node.js, :8083)
 
 | Método | Rota | Corpo | Resposta |
 |---|---|---|---|
 | GET | `/` | | portal (HTML, público, sem dados) |
 | GET | `/config.json` | | endereços dos serviços para o portal (público, sem segredo) |
+| GET | `/docs` | | documentação Swagger (pública; as rotas testadas nela continuam exigindo token) |
 | GET | `/ficha/{atendimentoId}/pdf` | | arquivo PDF (download) |
 | POST | `/ficha/{atendimentoId}/email` | `{"destinatario": "x@y.com"}` | `{"mensagem": "Ficha enviada para ..."}` |
 | POST | `/log` | `{dispositivo_id, logs: [{id, data_hora, acao, detalhe}]}` | `201 {recebidos, novos}` |

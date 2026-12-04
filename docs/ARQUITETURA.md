@@ -5,25 +5,15 @@ e quando a conexão volta, os registros sobem para o servidor central sem duplic
 
 ## Desenho
 
-```
- Notebook do socorrista                                   VM Univates (Ubuntu 26.04, 177.44.248.43)
- ┌────────────────────────────────┐   HTTP + JWT    ┌───────────────────────────────────────────┐
- │ Cliente (Python + Tkinter)     │ ──────────────► │ Identidade e Cadastros  Java 21 + Javalin │ :8081
- │  - ficha em abas               │                 │   login (BCrypt + JWT), medicamentos,     │
- │  - chave Online/Offline        │ ──────────────► │   profissionais                           │
- │  - SQLite local:               │                 │ Clínico e Sincronização Python + Flask    │ :8082
- │    dados + outbox + log_local  │ ──────────────► │   pessoa, prontuário, atendimento,        │
- └────────────────────────────────┘                 │   sync/push, sync/pull, auditoria         │
-                                                    │ Documentos e Logs       Node 22 + Express │ :8083
- Navegador (Portal admin)  ───── HTTP + JWT ──────► │   PDF, e-mail, POST/GET /log, portal      │
-  HTML + CSS + JS puro, servido pelo Node           └───────────────┬───────────────────────────┘
-                                                                    │ SQL
-                                                    ┌───────────────▼───────────────┐
-                                                    │ PostgreSQL 18 (banco central) │ só localhost
-                                                    └───────────────────────────────┘
-          Node ──GET /atendimento/{id}/completo (repassa o token)──► Python   (para montar o PDF)
-          Node ──SMTP smtp.gmail.com:587──► e-mail com a ficha em anexo
-```
+![Arquitetura do MedicalField](arquitetura.png)
+
+- **Cliente do socorrista** (Python + Tkinter, no notebook) grava tudo no **SQLite** local e numa fila (Outbox); fala com os 3 serviços por HTTP com o token JWT.
+- **Portal administrativo** (HTML, CSS e JavaScript no navegador) fala com os 3 serviços do mesmo jeito.
+- **Identidade e Cadastros**: Java 21 + Javalin, porta 8081.
+- **Clínico e Sincronização**: Python + Flask, porta 8082.
+- **Documentos e Logs**: JavaScript rodando no Node.js 22, com Express, porta 8083. Para montar o PDF, chama o Python repassando o token; envia o e-mail pelo Gmail (SMTP 587).
+- Os 3 serviços usam o mesmo **PostgreSQL 18** na VM (porta 5432 fechada para fora).
+- As 3 linguagens dos serviços são **Java, Python e JavaScript**. (Node.js não é linguagem: é o programa que executa JavaScript no servidor.)
 
 ## Tecnologias
 
@@ -31,7 +21,7 @@ e quando a conexão volta, os registros sobem para o servidor central sem duplic
 |---|---|---|
 | Identidade e Cadastros | Java 21, Javalin 6, JDBC, jBCrypt, java-jwt | Servidor mínimo, sem anotações escondidas |
 | Clínico e Sincronização | Python 3, Flask, psycopg 3, PyJWT | A sincronização fica na mesma linguagem do cliente |
-| Documentos e Logs + portal | Node 22, Express 5, pdfkit, nodemailer, pg | PDF e e-mail com bibliotecas maduras |
+| Documentos e Logs + portal | JavaScript (Node.js 22), Express 5, pdfkit, nodemailer, pg, swagger-ui-express | PDF e e-mail com bibliotecas maduras |
 | Banco central | PostgreSQL 18 | Um banco, com um serviço "dono" por tabela |
 | Cliente | Python + Tkinter + SQLite + requests | Tkinter e SQLite já vêm no Python |
 | Portal | HTML, CSS e JavaScript puros | Sem framework para explicar |
@@ -50,6 +40,7 @@ e quando a conexão volta, os registros sobem para o servidor central sem duplic
 | Cliente com ficha e chave Online/Offline | `cliente-python/tela.py` |
 | Outbox, idempotência, auditoria, conflito | cliente: `repositorio_local.py` e `sincronizacao.py`; servidor: `clinico-python/sincronizacao.py` e `conflito.py` |
 | Portal administrativo | `documentos-node/public/` |
+| Documentação das APIs (Swagger) | `documentos-node/openapi.json`, página `/docs` (`documentos-node/swagger.js`) |
 | PDF e e-mail com anexo | `documentos-node/ficha.js` e `email.js` |
 | POST /log com logs offline | `documentos-node/server.js` + tabela `log_offline` |
 | Padrões de projeto | `docs/PADROES.md` |

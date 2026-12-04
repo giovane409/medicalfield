@@ -63,12 +63,13 @@ function mostrarPortal() {
   document.getElementById('tela-login').hidden = true;
   document.getElementById('tela-portal').hidden = false;
   document.getElementById('usuario').textContent = sessionStorage.getItem('nome');
-  abrirAba('cadastros');
+  abrirAba('resumo');
 }
 
 // ---------------- Abas ----------------
 
 const abas = {
+  resumo: mostrarResumo,
   cadastros: mostrarCadastros,
   prontuarios: mostrarProntuarios,
   atendimentos: mostrarAtendimentos,
@@ -115,16 +116,71 @@ function formatar(v) {
 
 // ---------------- Telas ----------------
 
+// Painel: os totais do banco central e os últimos atendimentos, logo depois do login
+async function mostrarResumo() {
+  const [medicamentos, profissionais, pessoas, prontuarios, atendimentos] = await Promise.all([
+    apiJson(servicos.identidade + '/medicamento'),
+    apiJson(servicos.identidade + '/profissional'),
+    apiJson(servicos.clinico + '/pessoa'),
+    apiJson(servicos.clinico + '/prontuario'),
+    apiJson(servicos.clinico + '/atendimento'),
+  ]);
+  const cartao = (numero, titulo, aba) =>
+    `<div class="total" onclick="abrirAba('${aba}')"><strong>${numero}</strong><span>${titulo}</span></div>`;
+  document.getElementById('conteudo').innerHTML =
+    '<h2>Painel administrativo</h2>' +
+    '<div class="totais">' +
+    cartao(pessoas.length, 'Pacientes', 'prontuarios') +
+    cartao(prontuarios.length, 'Prontuários', 'prontuarios') +
+    cartao(atendimentos.length, 'Atendimentos', 'atendimentos') +
+    cartao(medicamentos.length, 'Medicamentos', 'cadastros') +
+    cartao(profissionais.length, 'Profissionais', 'cadastros') +
+    '</div>' +
+    '<h2>Últimos atendimentos</h2>' +
+    tabela(atendimentos.slice(0, 5), [
+      ['Data e hora', 'data_hora'],
+      ['Pessoa', 'pessoa_nome'],
+      ['Local', 'local'],
+      ['Manchester', 'manchester'],
+      ['Ficha', (a) => `<button onclick="verAtendimento('${a.id}')">Ver</button>`],
+    ]);
+}
+
 async function mostrarCadastros() {
   const [medicamentos, profissionais] = await Promise.all([
     apiJson(servicos.identidade + '/medicamento'),
     apiJson(servicos.identidade + '/profissional'),
   ]);
   document.getElementById('conteudo').innerHTML =
-    '<h2>Medicamentos</h2>' +
+    '<h2>Novo medicamento</h2>' +
+    `<form id="form-medicamento" class="linha">
+       <label>Nome <input id="med-nome" required placeholder="ex.: Diazepam"></label>
+       <label>Apresentação <input id="med-apresentacao" placeholder="ex.: ampola 5 mg/ml"></label>
+       <button type="submit">Salvar medicamento</button>
+     </form>` +
+    `<h2>Medicamentos (${medicamentos.length})</h2>` +
     tabela(medicamentos, [['Nome', 'nome'], ['Apresentação', 'apresentacao'], ['Ativo', (m) => (m.ativo ? 'sim' : 'não')], ['Atualizado em', 'updatedAt']]) +
     '<h2>Profissionais</h2>' +
     tabela(profissionais, [['Nome', 'nome'], ['Registro', 'registro'], ['Tipo', 'tipo'], ['Ativo', (p) => (p.ativo ? 'sim' : 'não')]]);
+  document.getElementById('form-medicamento').addEventListener('submit', salvarMedicamento);
+}
+
+// POST /medicamento no Java; depois recarrega a aba para o novo aparecer na lista
+async function salvarMedicamento(evento) {
+  evento.preventDefault();
+  try {
+    const medicamento = await apiJson(servicos.identidade + '/medicamento', {
+      method: 'POST',
+      body: JSON.stringify({
+        nome: document.getElementById('med-nome').value.trim(),
+        apresentacao: document.getElementById('med-apresentacao').value.trim(),
+      }),
+    });
+    await abrirAba('cadastros');
+    mensagem(`Medicamento ${medicamento.nome} cadastrado.`);
+  } catch (erro) {
+    mensagem(erro.message, true);
+  }
 }
 
 async function mostrarProntuarios() {
@@ -154,8 +210,48 @@ async function mostrarAtendimentos() {
       ['Manchester', 'manchester'],
       ['START', 'start'],
       ['Medicamentos', (a) => a.medicamentos.map((m) => `${m.nome} ${m.dose}`).join(', ')],
-      ['Ficha', (a) => `<button onclick="baixarPdf('${a.id}')">PDF</button><button onclick="enviarEmail('${a.id}')">E-mail</button>`],
+      ['Ficha', (a) => `<button onclick="verAtendimento('${a.id}')">Ver</button><button onclick="baixarPdf('${a.id}')">PDF</button><button onclick="enviarEmail('${a.id}')">E-mail</button>`],
     ]);
+}
+
+// Tela com TODOS os dados de um atendimento (o mesmo JSON que o Node usa para montar o PDF)
+async function verAtendimento(id) {
+  mensagem('');
+  try {
+    const a = await apiJson(`${servicos.clinico}/atendimento/${id}/completo`);
+    const p = a.pessoa || {};
+    const pr = a.prontuario || {};
+    const prof = a.profissional || {};
+    const campos = (lista) =>
+      '<table class="ficha">' + lista.map(([rotulo, valor]) => `<tr><th>${rotulo}</th><td>${formatar(valor)}</td></tr>`).join('') + '</table>';
+    const juntar = (...partes) => (partes.some((x) => x !== null && x !== undefined) ? partes.map((x) => x ?? '-').join(' / ') : null);
+    document.getElementById('conteudo').innerHTML =
+      `<p><button onclick="abrirAba('atendimentos')">← Voltar</button>
+          <button onclick="baixarPdf('${a.id}')">PDF</button>
+          <button onclick="enviarEmail('${a.id}')">E-mail</button></p>` +
+      '<h2>Atendimento</h2>' +
+      campos([['Data e hora', a.data_hora], ['Local', a.local], ['Profissional', prof.nome ? `${prof.nome} (${prof.registro})` : null],
+              ['Registrado em', a.created_at], ['Atualizado em', a.updated_at]]) +
+      '<h2>Paciente</h2>' +
+      campos([['Nome', p.nome], ['CPF', p.cpf], ['Nascimento', p.data_nascimento], ['Sexo', p.sexo],
+              ['Telefone', p.telefone], ['E-mail', p.email]]) +
+      '<h2>Prontuário</h2>' +
+      campos([['Tipo sanguíneo', pr.tipo_sanguineo], ['Alergias', pr.alergias], ['Comorbidades', pr.comorbidades],
+              ['Observações', pr.observacoes]]) +
+      '<h2>Sinais vitais</h2>' +
+      campos([['Pressão arterial (mmHg)', a.pa_sistolica ? `${a.pa_sistolica} / ${a.pa_diastolica ?? '-'}` : null],
+              ['Freq. cardíaca (bpm)', a.freq_cardiaca], ['Freq. respiratória (irpm)', a.freq_respiratoria],
+              ['Temperatura (°C)', a.temperatura], ['Saturação O2 (%)', a.saturacao_o2], ['Glicemia (mg/dL)', a.glicemia]]) +
+      '<h2>Glasgow e triagem</h2>' +
+      campos([['Glasgow (ocular / verbal / motora)', juntar(a.glasgow_ocular, a.glasgow_verbal, a.glasgow_motora)],
+              ['Glasgow total', a.glasgow_total], ['Manchester', a.manchester], ['START', a.start]]) +
+      '<h2>Medicamentos administrados</h2>' +
+      tabela(a.medicamentos, [['Medicamento', 'nome'], ['Dose', 'dose'], ['Via', 'via'], ['Horário', 'horario']]) +
+      '<h2>Observações</h2>' +
+      `<p>${formatar(a.observacoes)}</p>`;
+  } catch (erro) {
+    mensagem(erro.message, true);
+  }
 }
 
 // O PDF precisa do token, então não dá para usar um link simples: buscamos o arquivo e abrimos.
