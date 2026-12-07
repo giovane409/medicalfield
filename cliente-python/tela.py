@@ -19,6 +19,17 @@ def hora_local(iso):
     return datetime.fromisoformat(iso).astimezone().strftime("%d/%m/%Y %H:%M:%S")
 
 
+def data_iso(texto):
+    """Aceita 20/03/1985 ou 1985-03-20 e devolve 1985-03-20. Data inválida devolve None
+    (assim o servidor nunca recebe um nascimento que o banco recusaria)."""
+    for formato in ("%d/%m/%Y", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(texto, formato).date().isoformat()
+        except ValueError:
+            pass
+    return None
+
+
 class JanelaLogin(tk.Toplevel):
     """Janela de login. Login sempre precisa de rede (a senha é conferida no serviço Java)."""
 
@@ -195,7 +206,7 @@ class TelaPrincipal:
         self.combo_paciente.bind("<<ComboboxSelected>>", lambda _: self._carregar_paciente())
 
         self.campos_pessoa = self._campos(aba, 1, [
-            ("nome", "Nome *"), ("cpf", "CPF"), ("data_nascimento", "Nascimento (AAAA-MM-DD)"),
+            ("nome", "Nome *"), ("cpf", "CPF"), ("data_nascimento", "Nascimento (DD/MM/AAAA)"),
             ("telefone", "Telefone"), ("email", "E-mail (para a ficha)")])
         ttk.Label(aba, text="Sexo").grid(row=6, column=0, sticky="e")
         self.combo_sexo = ttk.Combobox(aba, state="readonly", values=["", "M", "F", "O"], width=5)
@@ -236,6 +247,11 @@ class TelaPrincipal:
         if not pessoa["nome"]:
             messagebox.showwarning("Paciente", "Informe o nome.")
             return
+        if pessoa["data_nascimento"]:
+            pessoa["data_nascimento"] = data_iso(pessoa["data_nascimento"])
+            if not pessoa["data_nascimento"]:
+                messagebox.showwarning("Paciente", "Nascimento inválido. Use DD/MM/AAAA (ex.: 20/03/1985).")
+                return
         pessoa["sexo"] = self.combo_sexo.get() or None
         pessoa["id"] = self._id_escolhido(self.combo_paciente)  # None = paciente novo
         prof = self.profissional["id"]
